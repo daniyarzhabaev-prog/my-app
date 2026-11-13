@@ -48,7 +48,7 @@ export default function Home() {
 
   return (
     <main style={{ padding: "4rem", fontFamily: "sans-serif", maxWidth: 560 }}>
-      <h1>Привет, Vercel</h1>
+      <h1>Привет с телефона Моего</h1>
       <form onSubmit={add} style={{ display: "flex", gap: 8, margin: "1rem 0" }}>
         <input
           value={title}
