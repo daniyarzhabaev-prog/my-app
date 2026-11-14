@@ -30,7 +30,12 @@ export async function updateSession(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  const isPublic = path.startsWith("/login") || path.startsWith("/auth");
+  // /api/hooks/ вызывает Supabase без сессии: эти роуты сами проверяют подпись запроса.
+  // Остальные /api/* (например /api/phone/*) по-прежнему требуют входа.
+  const isPublic =
+    path.startsWith("/login") ||
+    path.startsWith("/auth") ||
+    path.startsWith("/api/hooks/");
 
   if (!data?.claims && !isPublic) {
     const url = request.nextUrl.clone();
