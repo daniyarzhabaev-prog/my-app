@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 
 type Task = { id: number; title: string; done: boolean; created_at: string };
 
@@ -47,30 +51,36 @@ export default function Home() {
   }
 
   return (
-    <main style={{ padding: "4rem", fontFamily: "sans-serif", maxWidth: 560 }}>
-      <h1>Привет с телефона Моего</h1>
-      <form onSubmit={add} style={{ display: "flex", gap: 8, margin: "1rem 0" }}>
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Новая задача"
-          style={{ flex: 1, padding: 8 }}
-        />
-        <button type="submit">Добавить</button>
-      </form>
-      {error && <p style={{ color: "crimson" }}>Ошибка: {error}</p>}
-      <ul style={{ listStyle: "none", padding: 0 }}>
-        {tasks.map((t) => (
-          <li key={t.id} style={{ padding: "4px 0" }}>
-            <label>
-              <input type="checkbox" checked={t.done} onChange={() => toggle(t)} />{" "}
-              <span style={{ textDecoration: t.done ? "line-through" : "none" }}>
-                {t.title}
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>
+    <main className="mx-auto w-full max-w-xl p-6 sm:p-16">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-xl">Привет с телефона Моего</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <form onSubmit={add} className="flex gap-2">
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Новая задача"
+              className="flex-1"
+            />
+            <Button type="submit">Добавить</Button>
+          </form>
+          {error && <p className="text-sm font-medium">Ошибка: {error}</p>}
+          <ul className="flex flex-col gap-2">
+            {tasks.map((t) => (
+              <li key={t.id}>
+                <label className="flex cursor-pointer items-center gap-2">
+                  <Checkbox checked={t.done} onCheckedChange={() => toggle(t)} />
+                  <span className={t.done ? "line-through" : undefined}>
+                    {t.title}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
     </main>
   );
 }
