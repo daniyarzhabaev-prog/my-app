@@ -66,7 +66,11 @@ export default function Home() {
             />
             <Button type="submit">Добавить</Button>
           </form>
-          {error && <p className="text-sm font-medium">Ошибка: {error}</p>}
+          {error && (
+            <p className="rounded-lg border border-foreground px-3 py-2 text-sm font-bold">
+              Ошибка: {error}
+            </p>
+          )}
           <ul className="flex flex-col gap-2">
             {tasks.map((t) => (
               <li key={t.id}>
