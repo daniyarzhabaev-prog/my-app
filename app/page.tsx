@@ -1,12 +1,18 @@
 import { Suspense } from "react";
 import { Header } from "@/app/header";
 import { Inquiries } from "@/app/inquiries";
+import { PhoneBlock } from "@/app/phone-block";
 import { requireUser } from "@/lib/auth";
 
 // Доступ только после входа: сессия проверяется на сервере (и в proxy.ts).
 async function Protected() {
-  await requireUser();
-  return <Inquiries />;
+  const user = await requireUser();
+  return (
+    <>
+      <PhoneBlock confirmedPhone={user.phone} />
+      <Inquiries />
+    </>
+  );
 }
 
 export default function Home() {

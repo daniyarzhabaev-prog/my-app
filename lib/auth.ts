@@ -6,6 +6,8 @@ export type CurrentUser = {
   id: string;
   email: string | undefined;
   role: "user" | "admin";
+  // Подтверждённый телефон (в формате +7...) или null.
+  phone: string | null;
 };
 
 // Серверная проверка: getUser() проверяет токен на стороне Supabase,
@@ -25,6 +27,12 @@ export async function requireUser(): Promise<CurrentUser> {
     id: data.user.id,
     email: data.user.email,
     role: profile?.role === "admin" ? "admin" : "user",
+    phone:
+      data.user.phone && data.user.phone_confirmed_at
+        ? data.user.phone.startsWith("+")
+          ? data.user.phone
+          : `+${data.user.phone}`
+        : null,
   };
 }
 
