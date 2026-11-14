@@ -80,10 +80,14 @@ prove "D) код подтверждения одноразовый (verifyCode �
   lib/verification.ts tests/verification.test.ts \
   's/store\.markUsed(record\.id, now())/true/'
 
+prove "E) хук SMS проверяет подпись (проверка подписи всегда считает «валидно»)" \
+  lib/send-sms-hook.ts tests/send-sms-hook.test.ts \
+  's/if (!verifySignature(deps.secret, rawBody, headers))/if (false)/'
+
 echo
 echo "=============================================================="
 if [ "$PROBLEMS" -eq 0 ]; then
-  echo "ИТОГ: все 4 проверки ловят поломку и проходят после отката."
+  echo "ИТОГ: все 5 проверок ловят поломку и проходят после отката."
 else
   echo "ИТОГ: проблем: $PROBLEMS" >&2
   exit 1

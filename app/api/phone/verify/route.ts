@@ -1,3 +1,6 @@
+// НЕ ИСПОЛЬЗУЕТСЯ интерфейсом: рабочий вход по телефону идёт через Supabase
+// (auth.updateUser + auth.verifyOtp, SMS доставляет хук app/api/hooks/send-sms).
+// Оставлено как запасной вариант собственной проверки кодов (lib/verification.ts).
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getPhoneVerification } from "@/lib/phone-verification";
