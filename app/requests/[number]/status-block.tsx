@@ -24,6 +24,13 @@ const SELECT =
 
 type Outcome = "work" | "sold" | "refused";
 
+// Safari рисует в пустом поле даты сегодняшнее число, будто оно уже выбрано.
+const dateClass = (value: string) => (value ? "h-11" : "h-11 text-muted-foreground opacity-60");
+
+function EmptyDate({ children }: { children: string }) {
+  return <p className="text-sm text-muted-foreground">{children}</p>;
+}
+
 function FieldError({ id, children }: { id: string; children: string }) {
   return (
     <p id={id} role="alert" className="text-sm font-bold">
@@ -120,12 +127,13 @@ export function StatusBlock({ id, saved, attempts }: Props) {
                 <Input
                   id="next"
                   type="datetime-local"
-                  className="h-11"
+                  className={dateClass(form.next)}
                   aria-invalid={show.next}
                   aria-describedby={show.next ? "next-error" : undefined}
                   value={form.next}
                   onChange={(e) => set({ next: e.target.value })}
                 />
+                {!form.next && !show.next && <EmptyDate>Дата пока не выбрана.</EmptyDate>}
                 {show.next && <FieldError id="next-error">Укажите дату и время.</FieldError>}
               </div>
               {form.substatus === "early_booking" && (
@@ -151,12 +159,15 @@ export function StatusBlock({ id, saved, attempts }: Props) {
                 <Input
                   id="departure"
                   type="date"
-                  className="h-11"
+                  className={dateClass(sale.departure)}
                   aria-invalid={showSale.departure}
                   aria-describedby={showSale.departure ? "departure-error" : undefined}
                   value={sale.departure}
                   onChange={(e) => setSold({ departure: e.target.value })}
                 />
+                {!sale.departure && !showSale.departure && (
+                  <EmptyDate>Дата пока не выбрана.</EmptyDate>
+                )}
                 {showSale.departure && <FieldError id="departure-error">Укажите дату вылета.</FieldError>}
               </div>
               <div className="flex flex-col gap-2">
