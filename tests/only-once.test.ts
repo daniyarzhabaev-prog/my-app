@@ -2,6 +2,7 @@
 // минуя страницу и функции, и проверяем, что база сама не даёт нарушить правило.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { actions, createCase, type Action, type Case, type Status } from "./helpers/request-case";
 import { createDb } from "./setup/db";
 
 describe("«только один раз» держит сама база", () => {
@@ -63,5 +64,40 @@ describe("«только один раз» держит сама база", () =
         [id]
       )
     ).rejects.toThrow(/inquiries_number_idx/);
+  });
+});
+
+// Двойной клик и две вкладки: второй запрос приходит в базу после первого и получает отказ.
+describe("повторное действие отклоняет база", () => {
+  let c: Case;
+  beforeEach(async () => {
+    c = await createCase();
+  });
+  afterEach(async () => {
+    await c.db.close();
+  });
+
+  const repeats: [Action, Status, RegExp][] = [
+    ["take", "new", /cannot_take/],
+    ["attempt", "work", /attempt_today|contact_attempts_one_per_day_idx/],
+    ["sell", "work", /wrong_status/],
+    ["refuse", "work", /wrong_status/],
+    ["reopen", "refused", /wrong_status/],
+  ];
+  for (const [action, from, error] of repeats) {
+    test(`второй раз: ${action}`, async () => {
+      await c.goTo(from);
+      await actions[action](c);
+      const after = await c.snapshot();
+      await expect(actions[action](c)).rejects.toThrow(error);
+      expect(await c.snapshot()).toEqual(after);
+    });
+  }
+
+  test("второй раз: create с тем же ключом возвращает ту же заявку", async () => {
+    expect(await c.create()).toBe(c.id);
+    await c.db.exec("reset role");
+    const { rows } = await c.db.query("select count(*)::int as n from public.inquiries");
+    expect(rows).toEqual([{ n: 1 }]);
   });
 });
