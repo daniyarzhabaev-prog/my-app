@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safePath } from "@/lib/next-path";
 
 // Обновляет сессию в cookie и отправляет неавторизованных на /login.
 // Это только первый заслон: реальные проверки доступа делаются на сервере
@@ -41,6 +42,9 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
+    // Запоминаем, куда шли. Главную не запоминаем: на неё и так попадают после входа.
+    const next = safePath(path + request.nextUrl.search);
+    if (next && next !== "/") url.searchParams.set("next", next);
     return NextResponse.redirect(url);
   }
   return response;

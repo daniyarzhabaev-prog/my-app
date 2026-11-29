@@ -44,6 +44,13 @@ describe("proxy: доступ без сессии", () => {
     expect(isRedirectToLogin(await call("/auth/callback"))).toBe(false);
   });
 
+  test("адрес, куда шли, передаётся на страницу входа", async () => {
+    const location = async (path: string) => new URL((await call(path)).headers.get("location")!);
+    expect((await location("/requests/12")).searchParams.get("next")).toBe("/requests/12");
+    expect((await location("/")).search).toBe("");
+    expect((await location("/api/phone/start")).search).toBe("");
+  });
+
   test("с сессией главная доступна", async () => {
     state.claims = { sub: "user-1" };
     expect(isRedirectToLogin(await call("/"))).toBe(false);

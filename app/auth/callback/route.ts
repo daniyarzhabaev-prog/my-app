@@ -1,7 +1,9 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { SupabaseClient, User, UserIdentity } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { canLinkIdentity } from "@/lib/link-identity";
+import { NEXT_COOKIE, safePath } from "@/lib/next-path";
 
 // Supabase сам связывает способы входа с одной почтой в один аккаунт.
 // Здесь мы дополнительно не оставляем привязанным способ входа, у которого
@@ -38,9 +40,8 @@ async function ensureIdentityIsLinkable(supabase: SupabaseClient, user: User) {
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  // Разрешаем только внутренние пути, чтобы не получить open redirect.
-  const next = searchParams.get("next");
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const cookieStore = await cookies();
+  const next = safePath(cookieStore.get(NEXT_COOKIE)?.value);
 
   if (code) {
     const supabase = await createClient();
@@ -50,8 +51,11 @@ export async function GET(request: Request) {
         await supabase.auth.signOut();
         return NextResponse.redirect(`${origin}/login?error=unverified`);
       }
-      return NextResponse.redirect(`${origin}${safeNext}`);
+      cookieStore.delete(NEXT_COOKIE);
+      return NextResponse.redirect(`${origin}${next ?? "/"}`);
     }
   }
-  return NextResponse.redirect(`${origin}/login?error=auth`);
+  // Адрес не теряем: человек может сразу запросить новую ссылку.
+  const retry = next ? `&next=${encodeURIComponent(next)}` : "";
+  return NextResponse.redirect(`${origin}/login?error=auth${retry}`);
 }
