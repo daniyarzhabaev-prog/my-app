@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "prove": "bash scripts/prove-checks.sh"
+    "prove": "bash scripts/prove-checks.sh",
+    "prove:statuses": "bash scripts/prove-statuses.sh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
