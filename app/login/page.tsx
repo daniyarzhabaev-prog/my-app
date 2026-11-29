@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NEXT_COOKIE, NEXT_MAX_AGE, safePath } from "@/lib/next-path";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -13,7 +14,12 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const redirectTo = () => `${window.location.origin}/auth/callback`;
+  // Вызывается перед входом: запоминает адрес из ?next= (или стирает старый).
+  function redirectTo() {
+    const next = safePath(new URLSearchParams(window.location.search).get("next"));
+    document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(next ?? "")}; Path=/; SameSite=Lax; Max-Age=${next ? NEXT_MAX_AGE : 0}`;
+    return `${window.location.origin}/auth/callback`;
+  }
 
   async function google() {
     setError(null);
