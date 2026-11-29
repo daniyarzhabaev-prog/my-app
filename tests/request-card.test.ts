@@ -1,6 +1,14 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { actionError, parseNumber, toCard, type CardRecord } from "@/lib/request-card";
+import {
+  actionError,
+  missingFields,
+  parseNumber,
+  substatusArgs,
+  toAlmatyInput,
+  toCard,
+  type CardRecord,
+} from "@/lib/request-card";
 import { createDb } from "./setup/db";
 
 const record = (patch: Partial<CardRecord> = {}): CardRecord => ({
@@ -12,6 +20,9 @@ const record = (patch: Partial<CardRecord> = {}): CardRecord => ({
   next_reminder_at: null,
   refusal_reason: null,
   owner_id: "m1",
+  desired_dates: null,
+  attempt_round: 1,
+  contact_attempts: [],
   inquiry_contacts: { contact: "+77000000001", request_text: "Турция на двоих" },
   ...patch,
 });
@@ -65,6 +76,63 @@ describe("страница заявки", () => {
     expect(actionError("cannot_take").stale).toBe(true);
     expect(actionError("wrong_status").stale).toBe(true);
     expect(actionError("Failed to fetch").stale).toBe(false);
+  });
+});
+
+describe("подстатус, дата, попытки", () => {
+  const form = { substatus: "call_back", next: "2026-12-01T10:00", desired: "" };
+
+  test("блок статуса только в работе, у руководителя и ответственного", () => {
+    const other = { id: "m2", role: "user" as const };
+    expect(toCard(record({ status: "work" }), manager, managers).canWork).toBe(true);
+    expect(toCard(record({ status: "work" }), boss, managers).canWork).toBe(true);
+    expect(toCard(record({ status: "work" }), other, managers).canWork).toBe(false);
+    for (const status of ["new", "sold", "refused"] as const) {
+      expect(toCard(record({ status }), boss, managers).canWork).toBe(false);
+    }
+  });
+
+  test("считаются попытки только текущего круга", () => {
+    const attempts = [{ round: 1 }, { round: 1 }, { round: 1 }, { round: 2 }];
+    const card = toCard(
+      record({ status: "work", attempt_round: 2, contact_attempts: attempts }),
+      manager,
+      managers
+    );
+    expect(card.attempts).toBe(1);
+  });
+
+  test("без подстатуса, даты или желаемых дат не отправляется", () => {
+    expect(missingFields(form)).toEqual({ substatus: false, next: false, desired: false });
+    expect(missingFields({ ...form, substatus: "" }).substatus).toBe(true);
+    expect(missingFields({ ...form, next: "" }).next).toBe(true);
+    expect(missingFields({ ...form, substatus: "early_booking", desired: "  " }).desired).toBe(true);
+  });
+
+  test("дата уходит и возвращается по времени Алматы", () => {
+    expect(substatusArgs("q1", form).p_next).toBe("2026-12-01T10:00:00+05:00");
+    expect(toAlmatyInput("2026-12-01T05:00:00+00:00")).toBe("2026-12-01T10:00");
+    expect(toAlmatyInput(null)).toBe("");
+  });
+
+  test("желаемые даты уходят только для раннего бронирования", () => {
+    const desired = " июнь ";
+    expect(substatusArgs("q1", { ...form, desired }).p_desired).toBeNull();
+    expect(substatusArgs("q1", { ...form, substatus: "early_booking", desired }).p_desired).toBe(
+      "июнь"
+    );
+  });
+
+  test("отказ базы объясняется словами, а не «проверьте интернет»", () => {
+    for (const code of [
+      "attempt_today",
+      "attempts_limit",
+      "substatus_required",
+      "next_date_required",
+      "desired_dates_required",
+    ]) {
+      expect(actionError(code).text).not.toMatch(/интернет/);
+    }
   });
 });
 

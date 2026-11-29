@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AssignBlock } from "@/app/requests/[number]/assign-block";
+import { StatusBlock } from "@/app/requests/[number]/status-block";
 import { TakeButton } from "@/app/requests/[number]/take-button";
 import { RetryButton } from "@/app/retry-button";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,7 @@ async function RequestCard({ params }: Pick<PageProps<"/requests/[number]">, "pa
   const { data, error } = await supabase
     .from("inquiries")
     .select(
-      "id, number, tourist_name, status, substatus, next_reminder_at, refusal_reason, owner_id, inquiry_contacts(contact, request_text)"
+      "id, number, tourist_name, status, substatus, next_reminder_at, refusal_reason, owner_id, desired_dates, attempt_round, contact_attempts(round), inquiry_contacts(contact, request_text)"
     )
     .eq("number", number)
     .maybeSingle();
@@ -111,6 +112,19 @@ async function RequestCard({ params }: Pick<PageProps<"/requests/[number]">, "pa
           <BackButton label="← К списку" />
         </CardContent>
       </Card>
+
+      {card.canWork && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">
+              <h2>Статус заявки</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <StatusBlock key={card.id} id={card.id} saved={card.form} attempts={card.attempts} />
+          </CardContent>
+        </Card>
+      )}
 
       {card.canAssign && (
         <Card>

@@ -24,7 +24,7 @@ export function useAction() {
     []
   );
 
-  async function run(fn: string, args: Record<string, string>, message?: string) {
+  async function run(fn: string, args: Record<string, string | null>, message?: string) {
     if (busy.current) return;
     busy.current = true;
     setSaving(true);

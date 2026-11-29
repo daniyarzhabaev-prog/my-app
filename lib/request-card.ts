@@ -3,6 +3,10 @@ import { toRow, type RequestRecord, type Role } from "@/lib/requests";
 
 export type CardRecord = Omit<RequestRecord, "inquiry_contacts"> & {
   id: string;
+  desired_dates: string | null;
+  attempt_round: number;
+  // Попытки всех кругов; считаются только попытки текущего.
+  contact_attempts: { round: number }[];
   // Пусто, пока менеджер не взял заявку: так решает RLS в базе.
   inquiry_contacts: { contact: string; request_text: string } | null;
 };
@@ -29,14 +33,65 @@ export function toCard(
     isNew: q.status === "new",
     canTake: user.role === "user" && q.status === "new" && q.owner_id === user.id,
     canAssign: user.role === "admin" && (q.status === "new" || q.status === "work"),
+    canWork: q.status === "work" && (user.role === "admin" || q.owner_id === user.id),
+    attempts: q.contact_attempts.filter((a) => a.round === q.attempt_round).length,
+    form: {
+      substatus: q.substatus ?? "",
+      next: toAlmatyInput(q.next_reminder_at),
+      desired: q.desired_dates ?? "",
+    },
   };
 }
 
-// Коды ошибок задают функции assign_inquiry и take_inquiry в базе.
+// Дата напоминания вводится и показывается по времени Алматы (UTC+5, без перевода часов),
+// чтобы не зависеть от часового пояса телефона или компьютера.
+const ALMATY_OFFSET = "+05:00";
+
+export function toAlmatyInput(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(Date.parse(iso) + 5 * 60 * 60 * 1000).toISOString().slice(0, 16);
+}
+
+export type StatusForm = { substatus: string; next: string; desired: string };
+
+// Что не заполнено. Те же правила проверяет функция save_substatus в базе.
+export function missingFields(form: StatusForm) {
+  return {
+    substatus: !form.substatus,
+    next: !form.next,
+    desired: form.substatus === "early_booking" && !form.desired.trim(),
+  };
+}
+
+export function substatusArgs(id: string, form: StatusForm) {
+  return {
+    p_id: id,
+    p_substatus: form.substatus,
+    p_next: `${form.next}:00${ALMATY_OFFSET}`,
+    p_desired: form.substatus === "early_booking" ? form.desired.trim() : null,
+  };
+}
+
+// Коды ошибок задают функции базы (миграция переходов).
 // stale: на экране устаревшие данные, страницу нужно перечитать.
 export function actionError(message: string): { text: string; stale: boolean } {
   if (message.includes("cannot_take")) {
     return { text: "Эту заявку уже нельзя взять.", stale: true };
+  }
+  if (message.includes("attempt_today")) {
+    return { text: "Сегодня попытка уже отмечена. Следующую можно отметить завтра.", stale: true };
+  }
+  if (message.includes("attempts_limit")) {
+    return { text: "Три попытки уже отмечены.", stale: true };
+  }
+  if (message.includes("substatus_required")) {
+    return { text: "Выберите подстатус.", stale: false };
+  }
+  if (message.includes("next_date_required")) {
+    return { text: "Укажите дату следующего напоминания.", stale: false };
+  }
+  if (message.includes("desired_dates_required")) {
+    return { text: "Укажите желаемые даты поездки.", stale: false };
   }
   if (message.includes("wrong_status")) {
     return { text: "Статус заявки уже изменился.", stale: true };
