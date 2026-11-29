@@ -42,6 +42,8 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const cookieStore = await cookies();
   const next = safePath(cookieStore.get(NEXT_COOKIE)?.value);
+  // Адрес не теряем и при отказе: человек может сразу войти снова.
+  const retry = next ? `&next=${encodeURIComponent(next)}` : "";
 
   if (code) {
     const supabase = await createClient();
@@ -49,13 +51,11 @@ export async function GET(request: Request) {
     if (!error) {
       if (!(await ensureIdentityIsLinkable(supabase, data.user))) {
         await supabase.auth.signOut();
-        return NextResponse.redirect(`${origin}/login?error=unverified`);
+        return NextResponse.redirect(`${origin}/login?error=unverified${retry}`);
       }
       cookieStore.delete(NEXT_COOKIE);
       return NextResponse.redirect(`${origin}${next ?? "/"}`);
     }
   }
-  // Адрес не теряем: человек может сразу запросить новую ссылку.
-  const retry = next ? `&next=${encodeURIComponent(next)}` : "";
   return NextResponse.redirect(`${origin}/login?error=auth${retry}`);
 }

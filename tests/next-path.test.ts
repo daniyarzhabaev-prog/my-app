@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { safePath } from "@/lib/next-path";
+import { NEXT_MAX_AGE, safePath } from "@/lib/next-path";
 
-const state = vi.hoisted(() => ({ cookie: undefined as string | undefined, fail: false }));
+const state = vi.hoisted(() => ({ cookie: undefined as string | undefined, fail: false, unverified: false }));
+
+// Второй способ входа с неподтверждённой почтой.
+const unverifiedUser = {
+  email: "a@example.com",
+  identities: [
+    { provider: "email", identity_data: {}, last_sign_in_at: "2026-01-01" },
+    { provider: "google", identity_data: { email: "a@example.com" }, last_sign_in_at: "2026-02-01" },
+  ],
+};
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -17,7 +26,9 @@ vi.mock("@/lib/supabase/server", () => ({
       exchangeCodeForSession: async () =>
         state.fail
           ? { data: {}, error: new Error("bad code") }
-          : { data: { user: { identities: [] } }, error: null },
+          : { data: { user: state.unverified ? unverifiedUser : { identities: [] } }, error: null },
+      unlinkIdentity: async () => ({ error: null }),
+      signOut: async () => ({ error: null }),
     },
   }),
 }));
@@ -52,10 +63,30 @@ describe("куда вернуть после входа", () => {
   });
 });
 
+describe("испорченный адрес и просроченное письмо", () => {
+  test("адрес, который не разбирается, отклоняется без падения", () => {
+    for (const raw of ["//[", "///", "//a b", "//%"]) {
+      expect(safePath(raw), raw).toBeNull();
+    }
+  });
+
+  test("адрес помнится сутки: письмо открывают и позже срока ссылки", () => {
+    expect(NEXT_MAX_AGE).toBe(24 * 60 * 60);
+  });
+});
+
 describe("/auth/callback", () => {
   beforeEach(() => {
     state.cookie = "/requests/12";
     state.fail = false;
+    state.unverified = false;
+  });
+
+  test("неподтверждённая почта не теряет адрес", async () => {
+    state.unverified = true;
+    expect(await enter()).toBe(
+      "https://example.com/login?error=unverified&next=%2Frequests%2F12"
+    );
   });
 
   test("после входа открывает запомненный адрес и забывает его", async () => {
