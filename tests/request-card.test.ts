@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   actionError,
   missingFields,
+  missingSaleFields,
   parseNumber,
+  parsePrice,
+  refusalOptions,
+  saleArgs,
   substatusArgs,
   toAlmatyInput,
   toCard,
@@ -22,6 +26,9 @@ const record = (patch: Partial<CardRecord> = {}): CardRecord => ({
   owner_id: "m1",
   desired_dates: null,
   attempt_round: 1,
+  departure_date: null,
+  tour_currency: null,
+  tour_price: null,
   contact_attempts: [],
   inquiry_contacts: { contact: "+77000000001", request_text: "Турция на двоих" },
   ...patch,
@@ -131,6 +138,58 @@ describe("подстатус, дата, попытки", () => {
       "next_date_required",
       "desired_dates_required",
     ]) {
+      expect(actionError(code).text).not.toMatch(/интернет/);
+    }
+  });
+});
+
+describe("продан, отказ, возврат", () => {
+  const sale = { departure: "2027-02-01", currency: "USD", price: "2 000,50" };
+
+  test("без даты, валюты или цены не отправляется", () => {
+    expect(missingSaleFields(sale)).toEqual({ departure: false, currency: false, price: false });
+    expect(missingSaleFields({ departure: "", currency: "", price: "" })).toEqual({
+      departure: true,
+      currency: true,
+      price: true,
+    });
+  });
+
+  test("цена: пробелы и запятая принимаются, остальное нет", () => {
+    expect(saleArgs("q1", sale).p_price).toBe("2000.50");
+    for (const raw of ["0", "-5", "abc", "1.234", "1,000.50", "1".repeat(11)]) {
+      expect(parsePrice(raw)).toBeNull();
+    }
+  });
+
+  test("«Турист не отвечает» доступна только после трёх попыток", () => {
+    const noResponse = (n: number) => refusalOptions(n).find((o) => o.value === "no_response");
+    expect(noResponse(2)?.disabled).toBe(true);
+    expect(noResponse(3)?.disabled).toBe(false);
+    expect(refusalOptions(0).filter((o) => o.disabled)).toHaveLength(1);
+  });
+
+  test("вернуть из отказа могут руководитель и ответственный", () => {
+    const other = { id: "m2", role: "user" as const };
+    expect(toCard(record({ status: "refused" }), manager, managers).canReopen).toBe(true);
+    expect(toCard(record({ status: "refused" }), boss, managers).canReopen).toBe(true);
+    expect(toCard(record({ status: "refused" }), other, managers).canReopen).toBe(false);
+    expect(toCard(record({ status: "sold" }), boss, managers).canReopen).toBe(false);
+  });
+
+  test("у проданной видны вылет и цена", () => {
+    const sold = record({
+      status: "sold",
+      departure_date: "2027-02-01",
+      tour_currency: "EUR",
+      tour_price: 900,
+    });
+    expect(toCard(sold, manager, managers).sale).toBe("Вылет 01.02.2027, цена 900 EUR");
+    expect(toCard(record(), manager, managers).sale).toBeNull();
+  });
+
+  test("отказ базы объясняется словами", () => {
+    for (const code of ["sale_fields_required", "reason_required", "three_attempts_required"]) {
       expect(actionError(code).text).not.toMatch(/интернет/);
     }
   });

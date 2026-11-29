@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AssignBlock } from "@/app/requests/[number]/assign-block";
+import { ReopenButton } from "@/app/requests/[number]/reopen-button";
 import { StatusBlock } from "@/app/requests/[number]/status-block";
 import { TakeButton } from "@/app/requests/[number]/take-button";
 import { RetryButton } from "@/app/retry-button";
@@ -57,7 +58,7 @@ async function RequestCard({ params }: Pick<PageProps<"/requests/[number]">, "pa
   const { data, error } = await supabase
     .from("inquiries")
     .select(
-      "id, number, tourist_name, status, substatus, next_reminder_at, refusal_reason, owner_id, desired_dates, attempt_round, contact_attempts(round), inquiry_contacts(contact, request_text)"
+      "id, number, tourist_name, status, substatus, next_reminder_at, refusal_reason, owner_id, desired_dates, attempt_round, departure_date, tour_currency, tour_price, contact_attempts(round), inquiry_contacts(contact, request_text)"
     )
     .eq("number", number)
     .maybeSingle();
@@ -109,6 +110,8 @@ async function RequestCard({ params }: Pick<PageProps<"/requests/[number]">, "pa
           <p className="max-w-full break-all">
             Менеджер: {card.manager}. {card.next}
           </p>
+          {card.sale && <p className="max-w-full">{card.sale}</p>}
+          {card.canReopen && <ReopenButton key={card.id} id={card.id} />}
           <BackButton label="← К списку" />
         </CardContent>
       </Card>
