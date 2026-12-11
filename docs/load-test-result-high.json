@@ -1,0 +1,57 @@
+{
+  "base": "my-app-git-launch-prep-daniyarzhabaev-prog.vercel.app",
+  "at": "2026-12-11T20:59:32.510Z",
+  "iterations": 3,
+  "results": [
+    {
+      "users": 100,
+      "requests": 1200,
+      "seconds": 15.6,
+      "rps": 76.8,
+      "errors": 0,
+      "errorPercent": 0,
+      "statuses": {
+        "200": 900,
+        "204": 300
+      },
+      "p50": 1060,
+      "p95": 2029,
+      "max": 3226
+    },
+    {
+      "users": 200,
+      "requests": 2400,
+      "seconds": 33.2,
+      "rps": 72.4,
+      "errors": 0,
+      "errorPercent": 0,
+      "statuses": {
+        "200": 1800,
+        "204": 600
+      },
+      "p50": 1252,
+      "p95": 12523,
+      "max": 19600
+    },
+    {
+      "users": 400,
+      "requests": 4800,
+      "seconds": 361.1,
+      "rps": 13.3,
+      "errors": 4524,
+      "errorPercent": 94.3,
+      "statuses": {
+        "200": 257,
+        "204": 19,
+        "307": 41,
+        "401": 4,
+        "503": 82,
+        "timeout": 4290,
+        "network": 107
+      },
+      "p50": 30001,
+      "p95": 30009,
+      "max": 30024
+    }
+  ]
+}

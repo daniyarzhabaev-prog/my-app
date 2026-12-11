@@ -12,7 +12,9 @@
     "prove:statuses": "bash scripts/prove-statuses.sh",
     "e2e": "playwright test",
     "e2e:login": "node e2e/login.mjs",
-    "e2e:broken": "E2E_BREAK_SAVE=1 playwright test"
+    "e2e:broken": "E2E_BREAK_SAVE=1 playwright test",
+    "load:cookies": "node e2e/export-cookies.mjs",
+    "load": "node scripts/load-test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
