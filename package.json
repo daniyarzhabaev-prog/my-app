@@ -9,7 +9,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "prove": "bash scripts/prove-checks.sh",
-    "prove:statuses": "bash scripts/prove-statuses.sh"
+    "prove:statuses": "bash scripts/prove-statuses.sh",
+    "e2e": "playwright test",
+    "e2e:login": "node e2e/login.mjs",
+    "e2e:broken": "E2E_BREAK_SAVE=1 playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -28,6 +31,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.16",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.5",
     "@types/pg": "^8.23.1",

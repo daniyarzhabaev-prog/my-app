@@ -2,6 +2,14 @@
 
 Дата: 11.12.2026. Адрес: https://my-app-five-tau-10.vercel.app. Браузер: Chrome, расширение Claude in Chrome. Вход выполнил человек (Google, `zhabayev.touragent@gmail.com`), пароли я не вводил. Роль: менеджер.
 
+## Адреса, которые открывал Claude in Chrome
+
+| Адрес | Результат |
+|---|---|
+| Рабочий сайт `https://my-app-five-tau-10.vercel.app` | основной сценарий ниже |
+| Превью ветки `launch-prep` (`my-app-git-launch-prep-daniyarzhabaev-prog.vercel.app`) | закрыто входом в Vercel; после входа человека `/api/health` ответил `{"status":"ok","app":"ok","db":"ok","version":"8909f54",…}`, версия совпала с коммитом ветки |
+| Локальный адрес `http://localhost:3000/api/health` | `{"status":"ok","app":"ok","db":"ok","version":"local",…}` |
+
 ## Перед сценарием: сбой, найденный в этом же Chrome
 
 | Что | Результат |
