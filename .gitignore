@@ -42,3 +42,8 @@ next-env.d.ts
 
 # Исключение: шаблон переменных окружения (без значений) коммитим.
 !.env.example
+
+# сквозные тесты: профиль Chrome со входом и отчёты прогонов
+/e2e/.profile
+/test-results/
+/playwright-report/
