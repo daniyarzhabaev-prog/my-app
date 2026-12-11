@@ -39,6 +39,12 @@ describe("proxy: доступ без сессии", () => {
     expect(isRedirectToLogin(await call("/api/hooks-evil/x", "POST"))).toBe(true);
   });
 
+  test("/api/health открыт без входа, похожие адреса закрыты", async () => {
+    expect(isRedirectToLogin(await call("/api/health"))).toBe(false);
+    expect(isRedirectToLogin(await call("/api/health/db"))).toBe(true);
+    expect(isRedirectToLogin(await call("/api/healthz"))).toBe(true);
+  });
+
   test("/login и /auth/callback остаются публичными", async () => {
     expect(isRedirectToLogin(await call("/login"))).toBe(false);
     expect(isRedirectToLogin(await call("/auth/callback"))).toBe(false);
