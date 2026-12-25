@@ -3,10 +3,12 @@ import { RetryButton } from "@/app/retry-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
+import { isEnabled } from "@/lib/flags";
 import {
   emptyText,
   isTodo,
   listTitle,
+  statusSummary,
   toRow,
   type ListView,
   type RequestRecord,
@@ -76,6 +78,19 @@ export async function RequestList({ view }: { view: ListView }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
+        {isEnabled("statusSummary") && (
+          <ul
+            aria-label="Заявки по статусам"
+            data-testid="status-summary"
+            className="flex flex-wrap gap-2 text-sm"
+          >
+            {statusSummary(all).map((s) => (
+              <li key={s.status} className="rounded-lg bg-muted px-3 py-1">
+                {s.label}: <b>{s.count}</b>
+              </li>
+            ))}
+          </ul>
+        )}
         {rows.length === 0 ? (
           <>
             <p>{emptyText(user.role, all.length)}</p>
