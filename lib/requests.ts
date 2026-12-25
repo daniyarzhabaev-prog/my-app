@@ -98,6 +98,17 @@ export function toRow(q: RequestRecord, role: Role, managers: Map<string, string
   };
 }
 
+// Сколько заявок в каждом статусе. Считаем по тем заявкам, которые человек уже видит (за это отвечает RLS).
+export function statusSummary(records: Pick<RequestRecord, "status">[]) {
+  const counts: Record<RequestStatus, number> = { new: 0, work: 0, sold: 0, refused: 0 };
+  for (const r of records) counts[r.status] += 1;
+  return (Object.keys(STATUS_LABELS) as RequestStatus[]).map((status) => ({
+    status,
+    label: STATUS_LABELS[status],
+    count: counts[status],
+  }));
+}
+
 export function listTitle(view: ListView, role: Role) {
   if (view === "todo") return "Список дел";
   return role === "admin" ? "Все заявки" : "Мои заявки";
