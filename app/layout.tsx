@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { buildId } from "@/lib/build-id";
 
 // Подключает файл шрифта; сам токен --font-sans задан в globals.css.
 const inter = Inter({
@@ -16,7 +17,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={inter.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <footer className="px-4 py-6 text-center text-xs text-muted-foreground" data-testid="build-id">
+          Сборка: {buildId()}
+        </footer>
+      </body>
     </html>
   );
 }
