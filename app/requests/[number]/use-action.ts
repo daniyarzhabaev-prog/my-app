@@ -24,8 +24,14 @@ export function useAction() {
     []
   );
 
-  async function run(fn: string, args: Record<string, string | null>, message?: string) {
-    if (busy.current) return;
+  // true, если сохранено.
+  async function run(
+    fn: string,
+    args: Record<string, unknown>,
+    message?: string,
+    onFail?: (message: string) => void
+  ) {
+    if (busy.current) return false;
     busy.current = true;
     setSaving(true);
     setError(null);
@@ -33,15 +39,18 @@ export function useAction() {
     try {
       const { error } = await createClient().rpc(fn, args).abortSignal(AbortSignal.timeout(15000));
       if (error) {
+        onFail?.(error.message);
         const failure = actionError(error.message);
         setError(failure.text);
         if (failure.stale) startTransition(() => router.refresh());
-        return;
+        return false;
       }
       setDone(message ?? null);
       startTransition(() => router.refresh());
+      return true;
     } catch (e) {
       setError(actionError(String(e)).text);
+      return false;
     } finally {
       busy.current = false;
       setSaving(false);

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Payments } from "@/app/requests/[number]/payments";
 import { AssignBlock } from "@/app/requests/[number]/assign-block";
 import { ReopenButton } from "@/app/requests/[number]/reopen-button";
 import { StatusBlock } from "@/app/requests/[number]/status-block";
@@ -8,6 +9,7 @@ import { RetryButton } from "@/app/retry-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
+import { isEnabled } from "@/lib/flags";
 import { parseNumber, toCard, type CardRecord } from "@/lib/request-card";
 import { createClient } from "@/lib/supabase/server";
 
@@ -124,9 +126,19 @@ async function RequestCard({ params }: Pick<PageProps<"/requests/[number]">, "pa
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <StatusBlock key={card.id} id={card.id} saved={card.form} attempts={card.attempts} />
+            <StatusBlock
+              key={card.id}
+              id={card.id}
+              saved={card.form}
+              attempts={card.attempts}
+              tenge={isEnabled("payments")}
+            />
           </CardContent>
         </Card>
+      )}
+
+      {record.status === "sold" && isEnabled("payments") && (
+        <Payments id={record.id} role={user.role} name={record.tourist_name} />
       )}
 
       {card.canAssign && (

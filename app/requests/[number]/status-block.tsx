@@ -17,7 +17,7 @@ import {
 } from "@/lib/request-card";
 import { SUBSTATUS_LABELS } from "@/lib/requests";
 
-type Props = { id: string; saved: StatusForm; attempts: number };
+type Props = { id: string; saved: StatusForm; attempts: number; tenge?: boolean };
 
 const SELECT =
   "h-11 w-full rounded-lg border border-input bg-background px-2.5 text-base aria-invalid:border-destructive md:text-sm";
@@ -39,7 +39,7 @@ function FieldError({ id, children }: { id: string; children: string }) {
   );
 }
 
-export function StatusBlock({ id, saved, attempts }: Props) {
+export function StatusBlock({ id, saved, attempts, tenge }: Props) {
   const { run, pending, error, done } = useAction();
   const [form, setForm] = useState(saved);
   // Незаполненное подсвечиваем только после нажатия «Сохранить статус».
@@ -183,6 +183,7 @@ export function StatusBlock({ id, saved, attempts }: Props) {
                   <option value="">Выберите валюту</option>
                   <option value="USD">USD</option>
                   <option value="EUR">EUR</option>
+                  {tenge && <option value="KZT">KZT (тенге)</option>}
                 </select>
                 {showSale.currency && <FieldError id="currency-error">Выберите валюту.</FieldError>}
               </div>
