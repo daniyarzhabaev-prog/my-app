@@ -11,7 +11,7 @@ export async function Header() {
         <span className="text-xl font-bold">CRM · заявки</span>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {user.role === "admin" && (
-            <Link href="/admin" className="underline">
+            <Link href="/admin" className="inline-flex min-h-11 items-center underline">
               Админка
             </Link>
           )}
@@ -20,13 +20,13 @@ export async function Header() {
         </div>
       </div>
       <nav className="flex flex-wrap gap-2">
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="h-11">
           <Link href="/todo">Список дел</Link>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="h-11">
           <Link href="/requests">{user.role === "admin" ? "Все заявки" : "Мои заявки"}</Link>
         </Button>
-        <Button asChild>
+        <Button asChild className="h-11">
           <Link href="/requests/new">+ Новая заявка</Link>
         </Button>
       </nav>

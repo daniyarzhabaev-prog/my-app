@@ -14,7 +14,7 @@ export function SignOutButton() {
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" onClick={signOut}>
+    <Button type="button" variant="outline" className="h-11" onClick={signOut}>
       Выйти
     </Button>
   );

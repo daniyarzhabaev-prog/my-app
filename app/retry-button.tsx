@@ -9,7 +9,7 @@ export function RetryButton() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
-    <Button type="button" disabled={pending} onClick={() => startTransition(() => router.refresh())}>
+    <Button type="button" className="h-11" disabled={pending} onClick={() => startTransition(() => router.refresh())}>
       {pending ? "Загружаем…" : "Повторить"}
     </Button>
   );
