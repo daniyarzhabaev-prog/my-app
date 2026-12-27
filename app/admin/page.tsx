@@ -84,7 +84,7 @@ export default function AdminPage() {
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:p-12">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Администрирование</h1>
-        <Link href="/" className="text-sm underline">
+        <Link href="/" className="inline-flex min-h-11 items-center text-sm underline">
           ← К запросам
         </Link>
       </div>
