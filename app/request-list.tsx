@@ -95,7 +95,7 @@ export async function RequestList({ view }: { view: ListView }) {
           <>
             <p>{emptyText(user.role, all.length)}</p>
             {user.role === "admin" && (
-              <Button asChild className="self-start">
+              <Button asChild className="h-11 self-start">
                 <Link href="/requests/new">+ Новая заявка</Link>
               </Button>
             )}
