@@ -1,0 +1,118 @@
+name: Backup
+
+# Каждую ночь в 02:30 по Алматы (20:30 UTC) и вручную (Actions → Backup → Run workflow).
+# Дамп базы + git-бандл кода -> архив -> шифрование публичным ключом age -> приватный репозиторий
+# my-app-backups (второе место, не Supabase). Потом строка в backup_runs: её читает админка.
+# Загруженных пользователями файлов в проекте нет, поэтому их в копии нет.
+# Лог этого репозитория публичный: секреты не печатаем, ошибки чистим.
+on:
+  schedule:
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      AGE_PUBLIC_KEY: ${{ secrets.AGE_PUBLIC_KEY }}
+      BACKUP_REPO: git@github.com:daniyarzhabaev-prog/my-app-backups.git
+      KEEP: "30"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Проверка, что все секреты заданы
+        run: |
+          for v in DB_URL AGE_PUBLIC_KEY; do
+            [ -n "${!v}" ] || { echo "Не задан секрет для $v"; exit 1; }
+          done
+          [ -n "${{ secrets.BACKUP_REPO_DEPLOY_KEY != '' && 'ok' || '' }}" ] || { echo "Не задан BACKUP_REPO_DEPLOY_KEY"; exit 1; }
+
+      - name: Установка клиента Postgres 17 и age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17 age
+
+      - name: Дамп базы (схемы public и auth)
+        run: |
+          set -o pipefail
+          mkdir work
+          if ! pg_dump "$DB_URL" --format=custom --no-owner --no-privileges \
+               --schema=public --schema=auth --file=work/db.dump 2> work/dump.err; then
+            echo "pg_dump не удался. Ошибка (адреса скрыты):"
+            sed -E 's#[a-z]+://[^ ]+#<url>#g; s#[a-z0-9]{20}#<ref>#g' work/dump.err
+            exit 1
+          fi
+          rm -f work/dump.err
+          pg_restore --list work/db.dump > /dev/null
+          echo "Дамп: $(stat -c %s work/db.dump) байт"
+
+      - name: Код (git bundle)
+        run: git bundle create work/code.bundle --all
+
+      - name: Архив и шифрование
+        run: |
+          STAMP=$(date -u +%Y%m%d-%H%M%S)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          {
+            echo "backup: my-app"
+            echo "created_utc: $STAMP"
+            echo "git_sha: $(git rev-parse HEAD)"
+            echo "contents: db.dump (pg_dump custom, schemas public+auth), code.bundle (git bundle --all)"
+            echo "uploaded_files: none (проект не хранит загруженные файлы)"
+          } > work/MANIFEST.txt
+          tar -C work -cf backup.tar db.dump code.bundle MANIFEST.txt
+          age -r "$AGE_PUBLIC_KEY" -o "my-app-$STAMP.tar.age" backup.tar
+          rm -rf backup.tar work
+          SIZE=$(stat -c %s "my-app-$STAMP.tar.age")
+          [ "$SIZE" -gt 0 ] || { echo "Пустой зашифрованный файл"; exit 1; }
+          echo "FILE=my-app-$STAMP.tar.age" >> "$GITHUB_ENV"
+          echo "SIZE=$SIZE" >> "$GITHUB_ENV"
+          echo "Зашифрованный файл: $SIZE байт"
+
+      - name: Загрузка во второе место (приватный репозиторий)
+        env:
+          DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/backup_key && chmod 600 ~/.ssh/backup_key
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes"
+          git clone --quiet "$BACKUP_REPO" store
+          cd store
+          mkdir -p backups
+          mv "../$FILE" backups/
+          # Храним последние $KEEP копий, остальные удаляем.
+          ls -1 backups/*.age | sort | head -n -"$KEEP" | xargs -r git rm -q
+          git add backups
+          git -c user.name="backup-bot" -c user.email="backup-bot@users.noreply.github.com" \
+            commit -q -m "backup $STAMP"
+          git push -q origin HEAD
+          test "$(git rev-parse HEAD)" = "$(git ls-remote origin HEAD | cut -f1)" \
+            || { echo "Файл не появился во втором месте"; exit 1; }
+          echo "Во втором месте: backups/$FILE"
+          rm -f ~/.ssh/backup_key
+
+      - name: Запись «последняя успешная копия» в базу
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q \
+            -v f="$FILE" -v s="$SIZE" \
+            -c "insert into public.backup_runs (file_name, size_bytes) values (:'f', :'s'::bigint)" \
+            > /dev/null 2> psql.err || {
+              echo "Не удалось записать дату копии (адреса скрыты):"
+              sed -E 's#[a-z]+://[^ ]+#<url>#g; s#[a-z0-9]{20}#<ref>#g' psql.err
+              exit 1
+            }
+          echo "Дата копии записана"
