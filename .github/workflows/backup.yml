@@ -107,9 +107,9 @@ jobs:
 
       - name: Запись «последняя успешная копия» в базу
         run: |
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -q \
-            -v f="$FILE" -v s="$SIZE" \
-            -c "insert into public.backup_runs (file_name, size_bytes) values (:'f', :'s'::bigint)" \
+          # Переменные :'f' и :'s' psql подставляет только из stdin/файла, не из -c.
+          echo "insert into public.backup_runs (file_name, size_bytes) values (:'f', :'s'::bigint);" \
+          | psql "$DB_URL" -v ON_ERROR_STOP=1 -q -v f="$FILE" -v s="$SIZE" -f - \
             > /dev/null 2> psql.err || {
               echo "Не удалось записать дату копии (адреса скрыты):"
               sed -E 's#[a-z]+://[^ ]+#<url>#g; s#[a-z0-9]{20}#<ref>#g' psql.err
