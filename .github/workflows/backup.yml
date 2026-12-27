@@ -45,11 +45,12 @@ jobs:
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-client-17 age
 
+      # Права (GRANT) входят в дамп: без них после восстановления приложение получает permission denied.
       - name: Дамп базы (схемы public и auth)
         run: |
           set -o pipefail
           mkdir work
-          if ! pg_dump "$DB_URL" --format=custom --no-owner --no-privileges \
+          if ! pg_dump "$DB_URL" --format=custom --no-owner \
                --schema=public --schema=auth --file=work/db.dump 2> work/dump.err; then
             echo "pg_dump не удался. Ошибка (адреса скрыты):"
             sed -E 's#[a-z]+://[^ ]+#<url>#g; s#[a-z0-9]{20}#<ref>#g' work/dump.err
