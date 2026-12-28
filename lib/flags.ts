@@ -4,6 +4,8 @@
 export const FLAGS = {
   // Полоса со счётчиками заявок по статусам над списком.
   statusSummary: "FEATURE_STATUS_SUMMARY",
+  // Платежи туриста (этап 1). Требует миграции tourist_payments.
+  payments: "FEATURE_PAYMENTS",
 } as const;
 
 export type FlagName = keyof typeof FLAGS;

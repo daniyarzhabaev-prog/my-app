@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { SignOutButton } from "@/app/sign-out-button";
+import { isEnabled } from "@/lib/flags";
 import { Button } from "@/components/ui/button";
 
 export async function Header() {
@@ -26,6 +27,16 @@ export async function Header() {
         <Button asChild variant="outline" className="h-11">
           <Link href="/requests">{user.role === "admin" ? "Все заявки" : "Мои заявки"}</Link>
         </Button>
+        {user.role === "admin" && isEnabled("payments") && (
+          <>
+            <Button asChild variant="outline" className="h-11">
+              <Link href="/payments">Оплаты</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-11">
+              <Link href="/fees">Комиссии банка</Link>
+            </Button>
+          </>
+        )}
         <Button asChild className="h-11">
           <Link href="/requests/new">+ Новая заявка</Link>
         </Button>

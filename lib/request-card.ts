@@ -131,6 +131,57 @@ export function actionError(message: string): { text: string; stale: boolean } {
   if (message.includes("attempts_limit")) {
     return { text: "Три попытки уже отмечены.", stale: true };
   }
+  if (message.includes("payment_exists")) {
+    return {
+      text: "Платеж уже сохранен с прежними данными. Проверьте список: если нужен еще один, нажмите «Добавить платеж» снова.",
+      stale: true,
+    };
+  }
+  if (message.includes("currency_changed")) {
+    return { text: "Валюта тура изменилась. Проверьте данные и введите заново.", stale: true };
+  }
+  if (message.includes("iin_invalid")) {
+    return { text: "ИИН должен состоять из 12 цифр.", stale: false };
+  }
+  if (message.includes("payer_required")) {
+    return { text: "Укажите плательщика.", stale: false };
+  }
+  if (message.includes("date_invalid")) {
+    return { text: "Дата оплаты не может быть в будущем.", stale: false };
+  }
+  if (message.includes("method_required")) {
+    return { text: "Выберите способ оплаты.", stale: false };
+  }
+  if (message.includes("amount_required")) {
+    return { text: "Укажите сумму больше нуля.", stale: false };
+  }
+  if (message.includes("rate_required")) {
+    return { text: "Укажите курс больше нуля.", stale: true };
+  }
+  if (message.includes("has_debt")) {
+    return { text: "Есть остаток по туру, отметить полную оплату нельзя.", stale: true };
+  }
+  if (message.includes("rest_too_big")) {
+    return { text: "Так закрыть можно только остаток меньше 1.", stale: true };
+  }
+  if (message.includes("price_required")) {
+    return { text: "Укажите новую цену больше нуля.", stale: false };
+  }
+  if (message.includes("price_same")) {
+    return { text: "Новая цена не отличается от текущей.", stale: false };
+  }
+  if (message.includes("price_pending")) {
+    return { text: "Уже есть запрос на изменение цены.", stale: true };
+  }
+  if (message.includes("currency_required")) {
+    return { text: "Выберите другую валюту.", stale: false };
+  }
+  if (message.includes("method_exists")) {
+    return { text: "Такой способ оплаты уже есть.", stale: false };
+  }
+  if (message.includes("method_invalid")) {
+    return { text: "Укажите название и процент от 0 до 100.", stale: false };
+  }
   if (message.includes("substatus_required")) {
     return { text: "Выберите подстатус.", stale: false };
   }
@@ -143,8 +194,9 @@ export function actionError(message: string): { text: string; stale: boolean } {
   if (message.includes("sale_fields_required")) {
     return { text: "Укажите дату вылета, валюту и цену тура.", stale: false };
   }
+  // reason_required приходит и из отказа, и из платежей.
   if (message.includes("reason_required")) {
-    return { text: "Выберите причину отказа.", stale: false };
+    return { text: "Укажите причину.", stale: false };
   }
   if (message.includes("three_attempts_required")) {
     return { text: "«Турист не отвечает» можно выбрать после трёх попыток.", stale: true };
