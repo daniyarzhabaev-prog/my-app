@@ -19,8 +19,9 @@
 | Строка подключения к базе для бэкапа | GitHub Secrets: `SUPABASE_DB_URL`; пароль продакшн-базы также в менеджере паролей, запись «my-app PROD DB» |
 | Доступ бэкапа к репозиторию копий | GitHub Secrets: `BACKUP_REPO_DEPLOY_KEY` |
 | Продакшн-проект Supabase | ref `gxznqmveoswrcigcogng`, регион Tokyo (`ap-northeast-1`), пулер `aws-0-ap-northeast-1.pooler.supabase.com:5432` |
-| Проект-копия Supabase | `my-app-copy`, ref `dxqozevmgsowspulhjrr`, пулер `aws-1-ap-northeast-1.pooler.supabase.com:5432` (на нём мы проверяли часть Б) |
+| Проект-копия Supabase | `my-app-copy`, ref `dxqozevmgsowspulhjrr`, пулер `aws-1-ap-northeast-1.pooler.supabase.com:5432` (на нём мы проверяли часть Б; **проект общий**: к нему же подключён другой проект владельца `my-app-payments`, поэтому копию не очищать, перед проверкой на ней сначала спросить) |
 | Приложение | Vercel, проект `my-app`; код: GitHub `daniyarzhabaev-prog/my-app` |
+| Секреты провайдеров (Sensitive в Vercel, потом их не прочитать) | менеджер паролей владельца: `SEND_SMS_HOOK_SECRET`, `SMSC_LOGIN`, `SMSC_PASSWORD`, Google Client ID и Client Secret. Записать туда, если ещё нет |
 
 Что внутри копии: `db.dump` (формат pg_dump custom, схемы `public` и `auth`, с правами GRANT), `code.bundle` (весь git-код), `MANIFEST.txt` (дата, SHA коммита). Загруженных пользователями файлов в проекте нет.
 
@@ -162,7 +163,7 @@ pg_ctl -D $D/pgdata stop
 
 ## 4. Часть Б. Настоящее восстановление, если продакшн потерян
 
-Проверено 27.12.2026 на проекте `my-app-copy`, очищенном до пустого состояния, шаги Б1–Б5. Шаги Б6–Б8 **не проверялись** (это настройки приложения вокруг базы, ниже стоит пометка).
+Проверено 27.12.2026 на проекте `my-app-copy`, очищенном до пустого состояния: Б1–Б5 (база), Б6 (приложение на превью Vercel, вход по email, вход через Google, чтение и запись заявки) и Б7 (миграции). Б8 (бэкап на новой базе) проверен 28.12.2026. **Не проверено:** доставка настоящего SMS через SMS-хук (причина в Б6, пункт 5).
 
 ### Б1. Новый проект Supabase
 
@@ -221,30 +222,34 @@ SQL
 
 Замер на `my-app-copy` (по сети, Tokyo): скачать 2,4 с, расшифровать 0,1 с, очистить копию 5,3 с, восстановить `auth` 27,0 с, восстановить `public` и триггер 47,9 с, сверить 12,4 с. Всего около 95 секунд.
 
-### Б6. Подключить код к новой базе (НЕ проверено на копии)
+### Б6. Подключить код к новой базе (проверено на копии, кроме SMS-хука)
 
-1. Supabase нового проекта → Project Settings → API: скопировать URL и `anon` ключ.
-2. Vercel → my-app → Settings → Environment Variables: заменить `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Production и Preview), нажать Redeploy.
-3. Supabase → Authentication → URL Configuration: Site URL и Redirect URLs (продакшн-адрес и `.../**` превью).
-4. Authentication → Sign In / Providers → Google: вставить Client ID и Secret (лежат в Google Cloud и в менеджере паролей). Без этого вход через Google не работает.
-5. Authentication → Hooks: заново подключить Send SMS Hook и `SEND_SMS_HOOK_SECRET` из Vercel.
+Как проверяли: ветка `restore-test` с превью Vercel и своими переменными только для этой ветки, продакшн не трогали.
 
-### Б7. Миграции (НЕ проверено на копии)
+1. Supabase нового проекта → Project Settings → API Keys: скопировать URL проекта и публичный ключ (`sb_publishable_…`, публичный, его можно хранить в Vercel как обычную переменную).
+2. Vercel → my-app → Settings → Environment Variables: задать `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY` (для боя: Production; для проверки: Preview и конкретная ветка), потом Redeploy. Переменные `NEXT_PUBLIC_…` вшиваются при сборке, без пересборки старые значения останутся.
+3. Supabase → Authentication → URL Configuration: **Site URL** (по умолчанию новый проект ставит `http://localhost:3000`, это надо заменить) и **Redirect URLs**: продакшн-адрес и `<превью>/**`.
+4. **Вход через Google.** Настройки провайдеров не входят в бэкап, на новом проекте Google выключен. (а) Google Cloud → APIs & Services → Credentials → OAuth-клиент → Authorized redirect URIs: добавить `https://<ref нового проекта>.supabase.co/auth/v1/callback`. (б) Supabase → Authentication → Providers → Google: включить, вписать Client ID, вставить Client Secret. Google **не показывает** секрет после создания (виден только хвост): если секрета нет в менеджере паролей, нажмите «Add secret» у клиента и сразу сохраните новый секрет. Проверено: вход прошёл, открылся список заявок, админка доступна.
+5. **SMS-хук (не проверено с настоящим SMS).** Supabase → Authentication → Auth Hooks → Send SMS hook → HTTPS: URL `https://<продакшн-адрес>/api/hooks/send-sms`, Secret. Затем включить провайдер Phone. Секрет хука на новом проекте надо сделать **одинаковым** со значением `SEND_SMS_HOOK_SECRET` в Vercel. Значения `SEND_SMS_HOOK_SECRET`, `SMSC_LOGIN`, `SMSC_PASSWORD` в Vercel имеют тип Sensitive и **прочитать их из Vercel нельзя**; на 27.12.2026 они заданы только для Production. Поэтому: (а) хранить эти три значения в менеджере паролей (записи «my-app SMS hook secret», «SMSC login», «SMSC password»); (б) если записи нет, в форме хука нажать «Generate secret», новое значение вписать в Vercel `SEND_SMS_HOOK_SECRET` (Production) и сделать Redeploy; логин и пароль SMSC взять из личного кабинета SMSC.
+6. Проверить: войти по email или через Google, открыть заявку, нажать «Не ответил», перезагрузить страницу: счётчик попыток вырос (так проверяли запись в новую базу).
+
+### Б7. Миграции (проверено на копии)
 
 В новой базе нет истории применённых миграций (`supabase_migrations`), поэтому `supabase db push` попытается применить все. Нужно отметить их применёнными:
 
 ```bash
 supabase link --project-ref $REF
 supabase migration repair --status applied 20261113064127 20261114120000 20261115120000 20261115130000 20261115140000 20261129120000 20261129130000 20261129140000 20261129150000 20261129160000 20261227120000
-supabase db push --dry-run     # должно сказать "Remote database is up to date"
+supabase db push --dry-run     # должно сказать "Remote database is up to date"  (проверено)
 ```
 
-### Б8. Вернуть бэкап в строй и проверить
+### Б8. Вернуть бэкап в строй и проверить (проверено на копии 28.12.2026)
 
 1. GitHub → Settings → Secrets: обновить `SUPABASE_DB_URL` (строка нового проекта, порт 5432, session pooler).
-2. Actions → Backup → Run workflow: должен стать зелёным.
+2. Actions → Backup → Run workflow: должен стать зелёным. Проверено: с секретом на `my-app-copy` все 9 шагов прошли, файл лёг в `my-app-backups` (655 704 байта).
 3. Открыть сайт, войти, открыть заявку. `/api/health` должен вернуть `ok`, а в `/admin` обновиться «Последняя успешная копия».
 4. Старые копии в `my-app-backups` остаются читаемыми тем же ключом.
+5. Если секрет меняли только для проверки: сразу вернуть его на боевую базу (`gh secret set SUPABASE_DB_URL`), запустить Backup ещё раз и удалить из `my-app-backups` файл, снятый с проверочной базы, иначе он будет выглядеть как «последний бэкап продакшна». Так и сделали 28.12.2026: второй запуск с продакшна зелёный, в `/admin` дата обновилась.
 
 ## 5. Если ключа расшифровки нет
 
@@ -270,3 +275,5 @@ supabase db push --dry-run     # должно сказать "Remote database is
 |---|---|---|---|
 | 27.12.2026 | локальный Postgres 17, пустая база `restore_test` | бэкап 17:14 UTC (SHA 9277eaa) | все 9 таблиц совпали с продакшном, время 4,3 с, запись заявки №3 открыта |
 | 27.12.2026 | `my-app-copy` (Supabase), очищенный до пустого | тот же бэкап | все 9 таблиц совпали, 23 ограничения, 11 политик, 2 триггера, права на месте, около 95 с |
+| 27.12.2026 | превью `restore-test` на `my-app-copy` (Б6, Б7) | та же копия | миграции отмечены (dry-run чистый), вход по email и через Google, 5 заявок, заявка №3, «Не ответил» записан и виден после перезагрузки; SMS-хук с настоящим SMS не проверялся |
+| 28.12.2026 | Б8: бэкап на `my-app-copy` и обратно на продакшн | секрет `SUPABASE_DB_URL` временно на копии | запуск с копии зелёный (файл удалён из репозитория копий), запуск с продакшна зелёный, в `/admin` дата 28.12.2026 11:17; запуски по расписанию (`schedule`) в GitHub прошли успешно 27.12 22:29 UTC и 28.12 00:05 UTC |
