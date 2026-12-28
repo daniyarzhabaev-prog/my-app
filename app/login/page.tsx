@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Plane } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,6 +49,9 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto w-full max-w-sm p-6 sm:pt-24">
+      <div aria-hidden="true" className="mb-4 hidden justify-center rounded-xl bg-tint py-6 text-tint-foreground sea:flex">
+        <Plane className="size-10" />
+      </div>
       <Card>
         <CardHeader>
           <CardTitle className="text-xl">Вход</CardTitle>
@@ -59,20 +63,21 @@ export default function LoginPage() {
             </p>
           )}
           {message && <p className="text-sm">{message}</p>}
-          <Button type="button" onClick={google}>
+          <Button type="button" className="h-11" onClick={google}>
             Войти через Google
           </Button>
           <form onSubmit={magicLink} className="flex flex-col gap-3">
             <Label htmlFor="email">Или по email</Label>
             <Input
               id="email"
+              className="h-11"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               required
             />
-            <Button type="submit" variant="outline" disabled={busy}>
+            <Button type="submit" variant="outline" className="h-11" disabled={busy}>
               Получить ссылку для входа
             </Button>
           </form>

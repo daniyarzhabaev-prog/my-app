@@ -11,6 +11,17 @@
   --font-sans: var(--font-inter), "Inter", sans-serif;
 }
 
+/* Тема «Море» (флаг FEATURE_SEA_THEME). Классы с приставкой sea: работают только в ней. */
+:root[data-theme="sea"] {
+  --brand: #185fa5;
+  --background: #f7fbfe;
+  --foreground: #10243a;
+  --tint: #e6f1fb;
+  --tint-foreground: #0c447c;
+  --danger: #a32d2d;
+}
+@custom-variant sea (&:is([data-theme="sea"] *));
+
 /* Всё остальное, что нужно компонентам shadcn, выводится из пяти токенов. */
 @theme inline {
   --font-sans: var(--font-sans);
@@ -32,7 +43,9 @@
   --color-muted-foreground: color-mix(in srgb, var(--foreground) 60%, var(--background));
   --color-accent: color-mix(in srgb, var(--foreground) 6%, var(--background));
   --color-accent-foreground: var(--foreground);
-  --color-destructive: var(--foreground);
+  --color-destructive: var(--danger, var(--foreground));
+  --color-tint: var(--tint, var(--background));
+  --color-tint-foreground: var(--tint-foreground, var(--foreground));
   --color-border: color-mix(in srgb, var(--foreground) 15%, var(--background));
   --color-input: color-mix(in srgb, var(--foreground) 15%, var(--background));
   --color-ring: var(--brand);
