@@ -6,6 +6,8 @@ export const FLAGS = {
   statusSummary: "FEATURE_STATUS_SUMMARY",
   // Платежи туриста (этап 1). Требует миграции tourist_payments.
   payments: "FEATURE_PAYMENTS",
+  // Оформление «Море»: голубые цвета, шапка и значки статусов.
+  seaTheme: "FEATURE_SEA_THEME",
 } as const;
 
 export type FlagName = keyof typeof FLAGS;
